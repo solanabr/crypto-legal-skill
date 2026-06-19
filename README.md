@@ -9,6 +9,7 @@ A Claude Code Skill that helps Solana-native founders triage legal and complianc
 | You ask | The skill does |
 |---|---|
 | "Is my airdrop legal?" | Routes through the Howey decision tree, flags MiCA + LGPD implications, returns confidence-labeled analysis with statutory cites and an escalation flag. |
+| "Screen these airdrop wallets for OFAC sanctions." | Runs `/screen-wallet` — a read-only OFAC SDN check on each address; a match triggers the sanctions hard stop (counsel). |
 | "Review my Terms of Service" | Walks `templates/tos-checklist.md` section by section, flags clauses that need counsel, refuses to draft binding language. |
 | "Where should I incorporate?" | Routes to `jurisdiction-router`, returns the entity-formation matrix with the trade-offs for Delaware / Cayman / Zug / Wyoming-DAO-LLC. |
 | "Do I need a BitLicense?" | Walks NYDFS criteria, identifies alternative paths, flags any state-level money-transmitter exposure. |
@@ -40,7 +41,8 @@ A Claude Code Skill that helps Solana-native founders triage legal and complianc
 - Tax (token-event taxonomy across US/EU/BR)
 - Privacy & data protection (GDPR, CCPA, LGPD; DPIA decision tree; on-chain erasure reconciliation)
 - Tokenomics legality (utility vs ART vs EMT vs security; airdrop legality; fair-launch analysis)
-- Sanctions (OFAC, EU restrictive measures, screening architecture)
+- Sanctions (OFAC, EU restrictive measures, screening architecture) — plus a bundled read-only OFAC SDN screener (`/screen-wallet`)
+- Solana on-chain compliance (Token-2022 controls; program/mint/freeze + upgrade authorities; Squads multisig; SPL Governance/Realms) — maps on-chain control to securities / sanctions posture
 
 See [TODO.md](TODO.md) for the full expansion roadmap.
 
@@ -64,9 +66,18 @@ After install, invoke any of:
 /triage <free-form fact pattern>
 /launch-checklist
 /privacy-review
+/screen-wallet <solana-address> [more...]
 ```
 
 Or just describe a situation in a regular conversation — the skill activates on triggers in its description (see [`skill/SKILL.md`](skill/SKILL.md)).
+
+### OFAC screener (tooling)
+
+`/screen-wallet` is backed by `skill/scripts/ofac-screener.ts` — a read-only, dependency-free screen of Solana address(es) against the live OFAC SDN list. It needs a TS runtime (Node 22+, `bun`, `npx tsx`, or `deno`) and network on first run (then caches 24h). Exit codes: `0` cleared, `1` SDN match (hard stop), `2` could-not-screen (fail closed). It returns a factual signal, not legal advice.
+
+```bash
+bash tests/smoke.sh   # verifies the screener's exit-code contract
+```
 
 ## Repository layout
 
@@ -79,11 +90,13 @@ crypto-legal-skill/
 ├── TODO.md                   # Expansion roadmap
 ├── install.sh                # Pure-bash installer
 ├── agents/                   # 2 agents (legal-triage, jurisdiction-router)
-├── commands/                 # 3 commands (/triage, /launch-checklist, /privacy-review)
+├── commands/                 # 4 commands (/triage, /launch-checklist, /privacy-review, /screen-wallet)
 ├── rules/                    # 2 rules (legal-writing, disclaimer enforcement)
+├── tests/                    # smoke.sh — OFAC screener exit-code contract
 └── skill/
     ├── SKILL.md              # Skill entry point
-    └── references/           # Jurisdictional + domain knowledge
+    ├── references/           # Jurisdictional + domain knowledge
+    └── scripts/              # ofac-screener.ts (read-only OFAC SDN screen)
 ```
 
 ## Calendar versioning

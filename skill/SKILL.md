@@ -119,6 +119,7 @@ Future agents (v0.2+): `compliance-officer`, `contract-analyzer`, `tokenomics-la
 | "Where do I start" / unstructured situation | [`/triage`](../commands/triage.md) | Domain map + jurisdictional scope + next-action + escalation flags. |
 | "I'm planning to launch a token / product" | [`/launch-checklist`](../commands/launch-checklist.md) | Calendar-mapped T-90 → T+30 checklist with US/EU/BR variants merged. |
 | "Privacy review of my product / feature" | [`/privacy-review`](../commands/privacy-review.md) | DPIA-lite walkthrough using `templates/dpia-lite.md`. |
+| "Screen a wallet / recipients before a transfer or airdrop" | [`/screen-wallet`](../commands/screen-wallet.md) | Read-only OFAC SDN screen → clear / hard-stop / fail-closed. Feeds the sanctions hard stop. |
 
 Future commands (v0.2+): `/due-diligence`, `/contract-review`, `/jurisdiction-compare`. See [TODO.md](../TODO.md) §I.
 
@@ -139,7 +140,8 @@ SKILL.md (you are here)
   │     ├── tax.md                 ← token-event taxonomy
   │     ├── privacy-data-protection.md  ← GDPR/CCPA/LGPD matrix
   │     ├── tokenomics-legality.md ← decision tree
-  │     └── sanctions.md           ← OFAC + EU + screening
+  │     ├── sanctions.md           ← OFAC + EU + screening
+  │     └── solana-onchain-compliance.md ← Token-2022, authorities, Squads/Realms
   │
   ├── references/workflows/
   │     ├── triage.md              ← the legal-triage agent's decision tree
@@ -155,7 +157,9 @@ SKILL.md (you are here)
   ├── references/glossary.md       ← term map across regulators
   ├── references/confidence-labels.md
   ├── references/resources.md      ← curated primary-source links
-  └── references/changelog-pinning.md
+  ├── references/changelog-pinning.md
+  └── scripts/
+        └── ofac-screener.ts       ← read-only OFAC SDN screen (/screen-wallet)
 ```
 
 Read only what the current question needs. Do not pre-load.
