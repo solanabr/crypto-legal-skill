@@ -21,9 +21,10 @@
  * and don't hammer the source. Use --refresh to force a re-download.
  *
  * Exit codes:
- *   0  all addresses cleared (no sanctions match)
+ *   0  all addresses cleared against a current list (no sanctions match)
  *   1  at least one address matched the SDN list  -> HARD BLOCK
- *   2  usage / runtime error (could not determine a result; fail closed)
+ *   2  could not screen, or could not confirm against a current list
+ *      (usage/runtime error, or refresh failed with only a stale/no cache) -> fail closed
  *
  * Run with any modern TS runner, e.g.:
  *   bun skill/scripts/ofac-screener.ts <address> [address...]
@@ -46,6 +47,8 @@ const CACHE_DIR = path.join(
   "crypto-legal",
 );
 const CACHE_FILE = path.join(CACHE_DIR, "ofac-sol-list.txt");
+const FETCH_TIMEOUT_MS = 15_000;
+const SMALL_LIST_THRESHOLD = 5;
 
 const BASE58_ALPHABET =
   "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -82,41 +85,55 @@ function isValidSolanaAddress(address: string): boolean {
   return base58ByteLength(address) === 32;
 }
 
-async function loadSanctionsList(refresh: boolean): Promise<Set<string>> {
-  // Serve from cache if fresh and not forcing a refresh.
+interface ListResult {
+  list: Set<string>;
+  /** True if served from a cache older than the TTL after a failed refresh. */
+  stale: boolean;
+}
+
+async function loadSanctionsList(refresh: boolean): Promise<ListResult> {
+  // Serve from a fresh cache without hitting the network.
   if (!refresh && fs.existsSync(CACHE_FILE)) {
     const ageMs = Date.now() - fs.statSync(CACHE_FILE).mtimeMs;
     if (ageMs < CACHE_TTL_MS) {
-      return parseList(fs.readFileSync(CACHE_FILE, "utf8"));
+      return { list: parseList(fs.readFileSync(CACHE_FILE, "utf8")), stale: false };
     }
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(LIST_URL, {
       headers: { "User-Agent": "crypto-legal-skill/ofac-screener" },
+      signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     fs.mkdirSync(CACHE_DIR, { recursive: true });
     fs.writeFileSync(CACHE_FILE, text, "utf8");
-    return parseList(text);
+    return { list: parseList(text), stale: false };
   } catch (err) {
-    // Network failed: fall back to a stale cache if we have one rather than
-    // silently passing. A compliance tool must never "pass" on uncertainty.
+    // Network/timeout failed. Fall back to cache, but flag it as STALE when it
+    // is older than the TTL so the caller fails closed instead of "passing" on
+    // possibly-outdated data.
     if (fs.existsSync(CACHE_FILE)) {
+      const ageMs = Date.now() - fs.statSync(CACHE_FILE).mtimeMs;
+      const stale = ageMs >= CACHE_TTL_MS;
       console.error(
         `[WARN] Could not refresh OFAC list (${(err as Error).message}). ` +
           `Using cached copy from ${new Date(
             fs.statSync(CACHE_FILE).mtimeMs,
-          ).toISOString()}.`,
+          ).toISOString()}${stale ? " (STALE)" : ""}.`,
       );
-      return parseList(fs.readFileSync(CACHE_FILE, "utf8"));
+      return { list: parseList(fs.readFileSync(CACHE_FILE, "utf8")), stale };
     }
     throw new Error(
       `Could not fetch the OFAC sanctions list and no local cache exists: ${
         (err as Error).message
       }`,
     );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -141,19 +158,28 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  let sanctions: Set<string>;
+  let loaded: ListResult;
   try {
-    sanctions = await loadSanctionsList(refresh);
+    loaded = await loadSanctionsList(refresh);
   } catch (err) {
     console.error(`[ERROR] ${(err as Error).message}`);
     console.error("[ACTION] Failing closed. Do NOT proceed without a screen.");
     return 2;
   }
+  const sanctions = loaded.list;
 
   console.log(
     `[OFAC Screener] Loaded ${sanctions.size} sanctioned Solana address(es). ` +
       `Source: ${LIST_URL}`,
   );
+
+  if (sanctions.size < SMALL_LIST_THRESHOLD) {
+    console.error(
+      `[WARN] The loaded list is very small (${sanctions.size}). SOL-tagged SDN ` +
+        `coverage is thin; a PASS is not AML/sanctions clearance and does not ` +
+        `cover other chains. Verify the source if you expected more entries.`,
+    );
+  }
 
   const hits: string[] = [];
   const invalid: string[] = [];
@@ -186,9 +212,19 @@ async function main(): Promise<number> {
     return 1;
   }
 
+  // No match, but the screen ran against a stale cached list: fail closed.
+  if (loaded.stale) {
+    console.error("");
+    console.error(
+      "[UNCONFIRMED] No match, but screened against a STALE cached list " +
+        "(refresh failed). Treating as NOT cleared. Re-run with network access.",
+    );
+    return 2;
+  }
+
   // Invalid input with no real hits: fail closed so the agent does not treat
   // a typo'd / non-Solana address as "cleared".
-  if (invalid.length > 0 && hits.length === 0) {
+  if (invalid.length > 0) {
     console.error("");
     console.error(
       `[WARN] ${invalid.length} address(es) could not be validated and were not screened.`,
@@ -197,7 +233,7 @@ async function main(): Promise<number> {
   }
 
   console.log("");
-  console.log("[CLEARED] No sanctions matches found.");
+  console.log("[CLEARED] No sanctions matches found. (Not AML/sanctions clearance.)");
   return 0;
 }
 

@@ -28,7 +28,7 @@ node <path>/ofac-screener.ts <address> [more...] [--refresh]
 |---|---|---|
 | `0` | All addresses cleared (no SDN match) | The screen is clear. Proceeding is a separate legal decision — the screen alone is not clearance to transact. |
 | `1` | At least one address is on the OFAC SDN list | **HARD STOP.** Do not generate or assist any transfer to / interaction with the flagged address. State the trigger, recommend sanctions counsel, point to `domains/sanctions.md`, end. |
-| `2` | Could not screen (usage error, network failure with no cache, or invalid address) | **Fail closed.** Do not treat the address as cleared. Report why and ask the user to resolve it. |
+| `2` | Could not screen, or could not confirm against a current list (usage error, invalid address, or refresh failed with only a stale/no cache) | **Fail closed.** Do not treat the address as cleared. Re-run with network access and resolve before proceeding. |
 
 ### 3. Report
 
@@ -36,8 +36,8 @@ Show the per-address result (`PASS` / `MATCH` / `INVALID`), the list source, and
 
 ## Notes
 
-- This screen covers the **SOL-tagged** SDN entries. A sanctioned actor may also control addresses on other chains; cross-chain exposure is a counsel question.
-- The screen is a **point-in-time** check against a list that updates over time. Re-screen before each material action.
+- This screen covers the **SOL-tagged** SDN entries, which are a small set; a PASS is **not** AML/sanctions clearance and does not cover other chains. A sanctioned actor may also control addresses elsewhere — cross-chain exposure is a counsel question.
+- The screen is a **point-in-time** check against a list that updates over time. Re-screen before each material action; a stale cached list returns exit `2`, not a pass.
 
 ---
 
