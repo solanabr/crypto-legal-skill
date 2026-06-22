@@ -110,6 +110,10 @@ See `references/confidence-labels.md` for full schema and worked examples.
 | Free-form fact pattern; user does not know which domain applies | [`agents/legal-triage.md`](../agents/legal-triage.md) | Classify domain(s), propose jurisdictional scope, recommend next command. Run first on most ambiguous intake. |
 | User has multi-jurisdiction situation; needs jurisdictional matrix | [`agents/jurisdiction-router.md`](../agents/jurisdiction-router.md) | Given fact pattern, return which regulators apply with confidence labels and reading order. |
 
+**Workflow Usage:**
+
+When user describes a security incident (hack, exploit, breach, ransomware, data compromise), route to **`workflows/incident-response.md`**. This workflow provides a time-structured response sequence (Hour 0-1, 0-24, 24-72) with checklists, escalation triggers, and references to notification templates (GDPR, LGPD, SEC).
+
 Future agents (v0.2+): `compliance-officer`, `contract-analyzer`, `tokenomics-lawyer`. See [TODO.md](../TODO.md) §H.
 
 ## Routing to Commands
@@ -139,18 +143,23 @@ SKILL.md (you are here)
   │     ├── tax.md                 ← token-event taxonomy
   │     ├── privacy-data-protection.md  ← GDPR/CCPA/LGPD matrix
   │     ├── tokenomics-legality.md ← decision tree
-  │     └── sanctions.md           ← OFAC + EU + screening
+  │     ├── sanctions.md           ← OFAC + EU + screening
+  │     └── solana-specific.md     ← Solana control-graph analysis (load when analyzing Solana systems)
   │
   ├── references/workflows/
   │     ├── triage.md              ← the legal-triage agent's decision tree
-  │     └── launch-checklist.md    ← T-90 → T+30 timeline structure
+  │     ├── launch-checklist.md    ← T-90 → T+30 timeline structure
+  │     └── incident-response.md   ← security incident 48-72hr response sequence
   │
   ├── references/templates/
   │     ├── dpia-lite.md
   │     ├── tos-checklist.md
   │     ├── privacy-policy-checklist.md
   │     ├── disclaimers.md
-  │     └── consent-flow.md
+  │     ├── consent-flow.md
+  │     ├── incident-notification-gdpr.md    ← GDPR Art. 33 supervisory authority notice
+  │     ├── incident-notification-lgpd.md    ← LGPD Art. 48 + ANPD notification
+  │     └── incident-notification-sec.md     ← SEC Form 8-K Item 1.05 disclosure
   │
   ├── references/glossary.md       ← term map across regulators
   ├── references/confidence-labels.md
