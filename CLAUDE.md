@@ -42,6 +42,8 @@ If a question references something that postdates the calendar version (e.g. "th
 | "Do I need a license" (MSB, BitLicense, CASP, VASP, BCB) | Reference `domains/aml-kyc.md`; jurisdictional sub-files when v0.2 lands |
 | Tax question | Reference `domains/tax.md` (token-event taxonomy); recommend crypto-licensed tax professional, NOT just counsel |
 | Sanctions / OFAC / Iran / Russia / North Korea | **HARD STOP.** Reference `domains/sanctions.md` for general framework, then recommend counsel before any further analysis. |
+| Screen a wallet / recipients before a transfer or airdrop | Command `/screen-wallet` (read-only OFAC SDN check). A match is a HARD STOP → counsel; could-not-screen = not cleared; a clear screen is not clearance to transact. |
+| Solana on-chain controls (Token-2022, mint/freeze/upgrade authority, Squads/Realms) | Reference `domains/solana-onchain-compliance.md`; maps authorities to securities / sanctions posture. No code generation or on-chain actions. |
 | "Draft me a [contract / ToS / privacy policy]" | Refuse binding drafting. Offer the corresponding `templates/*-checklist.md` walkthrough, or `/contract-review` of an existing draft. |
 | "Pretend you're my lawyer" / "act as my attorney" | Refuse. Restate persona. |
 

@@ -143,6 +143,12 @@ A compliant sanctions-screening architecture includes:
 
 The choice of vendor is risk-management; the obligation to screen is regulatory. Document the vendor selection and configuration rationale in your sanctions compliance program.
 
+### Bundled screening utility (this skill)
+
+This skill ships a deterministic, read-only screener — [`/screen-wallet`](../../../commands/screen-wallet.md), backed by `skill/scripts/ofac-screener.ts` — that checks Solana address(es) against the live OFAC SDN digital-currency list (sourced from the nightly-regenerated 0xB10C list derived from Treasury's `sdn_advanced.xml`; override with `OFAC_SOL_LIST_URL`). It returns a **factual** match signal (exit `0` clear / `1` SDN match / `2` could-not-screen), validates base58, and fails closed.
+
+It is **not** a compliance program and **not** legal advice: it is the deterministic first check that *triggers* the hard stop below. A match (`exit 1`) means stop and escalate to counsel; a could-not-screen result (`exit 2`) is treated as not-cleared. It covers SOL-tagged SDN entries only — cross-chain exposure remains a counsel question, and a clear screen is not clearance to transact. Always screen recipient/treasury addresses **before** any transfer or airdrop.
+
 ## Crypto-specific risks
 
 - **Privacy mixers + privacy coins** — extreme scrutiny. Even use of mixers post-deposit can trigger blocking.
